@@ -1,3 +1,4 @@
+using EduHub.API.Middleware;
 using EduHub.Application.Clubs;
 using EduHub.Application.Events;
 using EduHub.Application.Registrations;
@@ -13,6 +14,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 // TODO [Nhiệm vụ 6] Serilog: builder.Host.UseSerilog((ctx, cfg) => cfg.ReadFrom.Configuration(ctx.Configuration).Enrich.FromLogContext());
 //  và bổ sung mục "Serilog" (MinimumLevel, WriteTo Console) trong appsettings.json.
+builder.Host.UseSerilog((ctx, cfg) => cfg
+    .ReadFrom.Configuration(ctx.Configuration)
+    .Enrich.FromLogContext());
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -20,22 +24,47 @@ builder.Services.AddSwaggerGen();
 
 // TODO [Nhiệm vụ 6] builder.Services.AddProblemDetails();
 //                   builder.Services.AddExceptionHandler<GlobalExceptionHandler>();  (cần using EduHub.API.Middleware)
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 // TODO [Nhiệm vụ 1] AddDbContext<EduHubDbContext> dùng UseNpgsql với connection string "DefaultConnection"
 //  (appsettings.Development.json hoặc biến môi trường ConnectionStrings__DefaultConnection).
+builder.Services.AddDbContext<EduHubDbContext>(opt =>
+    opt.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // TODO [Nhiệm vụ 2-5] Đăng ký DI (Scoped): IUnitOfWork -> EfUnitOfWork, IClubRepository -> EfClubRepository,
 //  IEventRepository -> EfEventRepository, IRegistrationRepository -> EfRegistrationRepository,
 //  IEventReportQuery -> DapperEventReportQuery, ClubService, EventService, GetEventsQueryHandler,
 //  RegisterForEventCommandHandler, GetEventRegistrationsQueryHandler, CancelRegistrationCommandHandler.
+builder.Services.AddScoped<IUnitOfWork, EfUnitOfWork>();
+builder.Services.AddScoped<IClubRepository, EfClubRepository>();
+builder.Services.AddScoped<IEventRepository, EfEventRepository>();
+builder.Services.AddScoped<IRegistrationRepository, EfRegistrationRepository>();
+builder.Services.AddScoped<IEventReportQuery, DapperEventReportQuery>();
+builder.Services.AddScoped<ClubService>();
+builder.Services.AddScoped<EventService>();
+builder.Services.AddScoped<GetEventsQueryHandler>();
+builder.Services.AddScoped<RegisterForEventCommandHandler>();
+builder.Services.AddScoped<GetEventRegistrationsQueryHandler>();
+builder.Services.AddScoped<CancelRegistrationCommandHandler>();
 
 var app = builder.Build();
 
 // TODO [Nhiệm vụ 1] Khi Database:AutoMigrate = true (mặc định bật ở Development):
 //  tạo scope, lấy EduHubDbContext, await db.Database.MigrateAsync(); await db.SeedAsync();
+if (app.Configuration.GetValue("Database:AutoMigrate", app.Environment.IsDevelopment()))
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<EduHubDbContext>();
+    await db.Database.MigrateAsync();
+    await db.SeedAsync();
+}
 
 // TODO [Nhiệm vụ 6] app.UseSerilogRequestLogging();  rồi  app.UseExceptionHandler();  rồi  app.UseStatusCodePages();
 //  (thứ tự này để log request thấy đúng mã trạng thái sau khi lỗi được đổi thành ProblemDetails)
+app.UseSerilogRequestLogging();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 
 app.UseSwagger();
 app.UseSwaggerUI();

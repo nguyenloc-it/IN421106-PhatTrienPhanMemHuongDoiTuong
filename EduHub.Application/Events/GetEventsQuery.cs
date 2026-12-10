@@ -8,9 +8,14 @@ public record GetEventsQuery(Guid? ClubId = null, string? Search = null, int Pag
 
 public class GetEventsQueryHandler(IEventRepository events)
 {
-    public Task<PagedResult<EventDto>> HandleAsync(GetEventsQuery query, CancellationToken ct = default)
+    public async Task<PagedResult<EventDto>> HandleAsync(GetEventsQuery query, CancellationToken ct = default)
     {
         // TODO [Nhiệm vụ 3] Giống ClubService.SearchAsync: PageRequest.Of -> events.SearchAsync -> map sang EventDto.
-        throw new NotImplementedException();
+
+        var paging = PageRequest.Of(query.Page, query.PageSize);
+        var (items, totalCount) = await events.SearchAsync(query.ClubId, query.Search, paging.Skip, paging.PageSize, ct);
+        var dtos = items.Select(e => e.ToDto()).ToList();
+
+        return new PagedResult<EventDto>(dtos, totalCount, paging.Page, paging.PageSize);
     }
 }

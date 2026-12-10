@@ -7,7 +7,7 @@ namespace EduHub.Infrastructure.Repositories;
 
 public class EfClubRepository(EduHubDbContext db) : IClubRepository
 {
-    public Task<(IReadOnlyList<Club> Items, int TotalCount)> SearchAsync(
+    public async Task<(IReadOnlyList<Club> Items, int TotalCount)> SearchAsync(
         string? search, int skip, int take, CancellationToken ct = default)
     {
         // TODO [Nhiệm vụ 2 + 3] Dựng IQueryable theo đúng thứ tự: filter -> order -> skip/take
@@ -16,7 +16,25 @@ public class EfClubRepository(EduHubDbContext db) : IClubRepository
         //  3. CountAsync để lấy tổng số bản ghi (trước khi cắt trang)
         //  4. OrderBy(Name).ThenBy(Id).Skip(skip).Take(take).ToListAsync(ct)
         // Không được ToList() rồi mới lọc trong bộ nhớ.
-        throw new NotImplementedException();
+
+        var query = db.Clubs.AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLower();
+            query = query.Where(c => c.Name.ToLower().Contains(term));
+        }
+
+        var totalCount = await query.CountAsync(ct);
+
+        var items = await query
+            .OrderBy(c => c.Name)
+            .ThenBy(c => c.Id)
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync(ct);
+
+        return (items, totalCount);
     }
 
     public Task<Club?> GetByIdAsync(Guid id, CancellationToken ct = default)
