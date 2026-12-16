@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tech Spec Backend (.NET 10) - FreshFruit Management System</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        emerald: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            200: '#a7f3d0',
+                            300: '#6ee7b7',
+                            400: '#34d399',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .nav-link.active {
+            background-color: #ecfdf5;
+            color: #047857;
+            font-weight: 600;
+            border-left: 3px solid #10b981;
+        }
+        .nav-sublink.active {
+            color: #059669;
+            font-weight: 600;
+        }
+
+        pre code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        @media print {
+            body { background-color: #ffffff !important; color: #0f172a !important; font-size: 10.5pt; }
+            #sidebar, #mobile-header, #mobile-overlay, .no-print { display: none !important; }
+            #main-content { margin-left: 0 !important; padding: 0 !important; max-width: 100% !important; }
+            section { break-inside: avoid-page; page-break-inside: avoid; margin-bottom: 20px !important; }
+            table { font-size: 8.5pt !important; }
+            pre { white-space: pre-wrap !important; word-break: break-word !important; }
+            .shadow-sm, .shadow-md, .shadow-lg { box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
+            .bg-slate-50, .bg-emerald-50, .bg-slate-900 {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-emerald-200 selection:text-emerald-900">
+
+    <!-- Mobile Top Header -->
+    <header id="mobile-header" class="lg:hidden fixed top-0 left-0 right-0 h-16 bg-white/95 backdrop-blur border-b border-slate-200 z-40 px-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <button id="menu-toggle-btn" class="p-2 -ml-2 rounded-lg text-slate-600 hover:bg-slate-100 focus:outline-none" aria-label="Mở mục lục">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-slate-900 text-emerald-400 flex items-center justify-center font-mono font-bold text-xs shadow-sm">.NET</span>
+                <span class="font-bold text-slate-900 tracking-tight text-sm sm:text-base">FreshFruit Tech Spec</span>
+            </div>
+        </div>
+        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg transition shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            In / PDF
+        </button>
+    </header>
+
+    <!-- Mobile Overlay -->
+    <div id="mobile-overlay" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden lg:hidden transition-opacity"></div>
+
+    <!-- Fixed Left Sidebar -->
+    <aside id="sidebar" class="fixed top-0 left-0 bottom-0 w-72 bg-white border-r border-slate-200 z-50 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out flex flex-col">
+        <!-- Sidebar Brand -->
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-slate-800 to-slate-950 text-emerald-400 flex items-center justify-center shadow-sm font-mono font-bold text-xs border border-slate-700">
+                    BE
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-900 text-sm leading-tight">FreshFruit MS</h1>
+                    <p class="text-xs text-slate-500 font-medium">Backend Tech Spec v1.0</p>
+                </div>
+            </div>
+            <button id="close-sidebar-btn" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <!-- Quick Search Box -->
+        <div class="p-4 border-b border-slate-100">
+            <div class="relative">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <input type="text" id="toc-search" placeholder="Tìm nhanh mục lục..." class="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition placeholder:text-slate-400">
+            </div>
+        </div>
+
+        <!-- Navigation Tree -->
+        <nav id="toc-nav" class="flex-1 overflow-y-auto p-3 space-y-1 text-sm">
+            <div class="toc-group">
+                <a href="#arch" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-50 transition border-l-3 border-transparent">
+                    <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">01</span>
+                    <span>Kiến trúc & Tech Stack</span>
+                </a>
+                <div class="ml-9 mt-1 space-y-1 border-l border-slate-200 pl-3 text-xs">
+                    <a href="#arch-stack" class="nav-sublink block py-1 text-slate-500 hover:text-emerald-600 transition">Bảng Tech Stack (.NET 10)</a>
+                    <a href="#arch-clean" class="nav-sublink block py-1 text-slate-500 hover:text-emerald-600 transition">Clean Architecture & Solution</a>
+                </div>
+            </div>
+
+            <div class="toc-group pt-1">
+                <a href="#database" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-50 transition border-l-3 border-transparent">
+                    <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">02</span>
+                    <span>Database & EF Core 10</span>
+                </a>
+                <div class="ml-9 mt-1 space-y-1 border-l border-slate-200 pl-3 text-xs">
+                    <a href="#db-entities" class="nav-sublink block py-1 text-slate-500 hover:text-emerald-600 transition">Mô hình thực thể PostgreSQL</a>
+                    <a href="#db-sql" class="nav-sublink block py-1 text-slate-500 hover:text-emerald-600 transition">Constraints & Indexing</a>
+                    <a href="#db-concurrency" class="nav-sublink block py-1 text-slate-500 hover:text-emerald-600 transition">Concurrency & Locking</a>
+                </div>
+            </div>
+
+            <div class="toc-group pt-1">
+                <a href="#cqrs-api" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-50 transition border-l-3 border-transparent">
+                    <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">03</span>
+                    <span>CQRS, MediatR & API</span>
+                </a>
+                <div class="ml-9 mt-1 space-y-1 border-l border-slate-200 pl-3 text-xs">
+                    <a href="#cqrs-pipeline" class="nav-sublink block py-1 text-slate-500 hover:text-emerald-600 transition">MediatR & FluentValidation</a>
+                    <a href="#api-controllers" class="nav-sublink block py-1 text-slate-500 hover:text-emerald-600 transition">REST Controllers (No Minimal)</a>
+                    <a href="#api-response" class="nav-sublink block py-1 text-slate-500 hover:text-emerald-600 transition">Chuẩn Response & Error</a>
+                </div>
+            </div>
+
+            <div class="toc-group pt-1">
+                <a href="#domain-logic" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-50 transition border-l-3 border-transparent">
+                    <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">04</span>
+                    <span>Nghiệp vụ Cốt lõi</span>
+                </a>
+                <div class="ml-9 mt-1 space-y-1 border-l border-slate-200 pl-3 text-xs">
+                    <a href="#logic-fefo" class="nav-sublink block py-1 text-slate-500 hover:text-emerald-600 transition">Thuật toán FEFO & Giữ hàng</a>
+                    <a href="#logic-order" class="nav-sublink block py-1 text-slate-500 hover:text-emerald-600 transition">Order State Machine & Hoàn</a>
+                    <a href="#logic-jobs" class="nav-sublink block py-1 text-slate-500 hover:text-emerald-600 transition">Cronjob & Duyệt Xuất hủy</a>
+                </div>
+            </div>
+
+            <div class="toc-group pt-1">
+                <a href="#security" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-50 transition border-l-3 border-transparent">
+                    <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">05</span>
+                    <span>OWASP Top 10 & RBAC</span>
+                </a>
+                <div class="ml-9 mt-1 space-y-1 border-l border-slate-200 pl-3 text-xs">
+                    <a href="#sec-owasp" class="nav-sublink block py-1 text-slate-500 hover:text-emerald-600 transition">Phòng vệ OWASP Top 10</a>
+                    <a href="#sec-rbac" class="nav-sublink block py-1 text-slate-500 hover:text-emerald-600 transition">Policy-based RBAC & Audit</a>
+                </div>
+            </div>
+
+            <div class="toc-group pt-1">
+                <a href="#nfr-devops" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-50 transition border-l-3 border-transparent">
+                    <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">06</span>
+                    <span>Hiệu năng, Test & Ops</span>
+                </a>
+                <div class="ml-9 mt-1 space-y-1 border-l border-slate-200 pl-3 text-xs">
+                    <a href="#ops-perf" class="nav-sublink block py-1 text-slate-500 hover:text-emerald-600 transition">Tối ưu hiệu năng & Caching</a>
+                    <a href="#ops-test" class="nav-sublink block py-1 text-slate-500 hover:text-emerald-600 transition">Testing, Backup & Docker</a>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Sidebar Footer Action -->
+        <div class="p-4 border-t border-slate-100 bg-slate-50/50">
+            <button onclick="window.print()" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl transition shadow-sm hover:shadow cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                In tài liệu / Xuất PDF
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main id="main-content" class="lg:ml-72 pt-20 lg:pt-8 pb-24 px-4 sm:px-8 lg:px-12 max-w-5xl mx-auto">
+
+        <!-- Document Hero Header -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm mb-10">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-900 text-emerald-400 font-mono">TECHNICAL SPEC</span>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">.NET 10 LTS</span>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">Controller-Based (No Minimal API)</span>
+                </div>
+                <span class="text-xs font-mono text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md">TECH-FFMS-BE-2026-001</span>
+            </div>
+
+            <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight mb-3">
+                Đặc tả Kỹ thuật Backend: FreshFruit Management System
+            </h1>
+            <p class="text-slate-600 text-sm sm:text-base leading-relaxed mb-6">
+                Tài liệu thiết kế kiến trúc kỹ thuật (Backend Technical Specification) chuyển hóa toàn bộ yêu cầu từ <strong>SRS DOC-FFMS-2026-001</strong> sang nền tảng <strong>.NET 10</strong>, áp dụng <strong>Clean Architecture</strong>, <strong>CQRS (MediatR)</strong>, <strong>FluentValidation</strong>, <strong>ASP.NET Core Controllers</strong>, <strong>PostgreSQL + EF Core 10</strong> và bảo mật chuẩn <strong>OWASP Top 10</strong>.
+            </p>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-5 border-t border-slate-100 text-xs">
+                <div>
+                    <span class="block text-slate-400 font-medium mb-1">Phiên bản</span>
+                    <span class="font-semibold text-slate-800">v1.0 (Baseline)</span>
+                </div>
+                <div>
+                    <span class="block text-slate-400 font-medium mb-1">Tham chiếu SRS</span>
+                    <span class="font-semibold text-slate-800">DOC-FFMS-2026-001</span>
+                </div>
+                <div>
+                    <span class="block text-slate-400 font-medium mb-1">Ngày cập nhật</span>
+                    <span class="font-semibold text-slate-800">16/12/2026</span>
+                </div>
+                <div>
+                    <span class="block text-slate-400 font-medium mb-1">Đối tượng đọc</span>
+                    <span class="font-semibold text-slate-800">Tech Lead, BE Dev, DevOps, QA</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 1: KIẾN TRÚC & TECH STACK -->
+        <!-- ========================================================= -->
+        <section id="arch" class="scroll-mt-24 mb-14">
+            <div class="flex items-center gap-3 mb-6">
+                <span class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">01</span>
+                <h2 class="text-2xl font-bold text-slate-900">Tổng quan Kiến trúc & Tech Stack</h2>
+            </div>
+
+            <!-- 1.1 Tech Stack Table -->
+            <div id="arch-stack" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mb-6">
+                <h3 class="text-lg font-bold text-slate-800 mb-3">1.1. Danh mục Công nghệ cốt lõi (Tech Stack)</h3>
+                <p class="text-xs sm:text-sm text-slate-600 mb-4">
+                    Hệ thống áp dụng <strong>ASP.NET Core MVC Controllers</strong> truyền thống (tuyệt đối <strong>không sử dụng Minimal API</strong>) để tận dụng đầy đủ bộ lọc (Action Filters), Attribute Routing, Model Binding, API Versioning và cấu trúc phân tách rõ ràng theo từng module nghiệp vụ.
+                </p>
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                                <th class="py-3 px-4 font-semibold">Thành phần</th>
+                                <th class="py-3 px-4 font-semibold">Công nghệ / Thư viện</th>
+                                <th class="py-3 px-4 font-semibold">Vai trò & Lý do lựa chọn</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-600">
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-2.5 px-4 font-semibold text-slate-800">Framework</td>
+                                <td class="py-2.5 px-4 font-mono text-xs text-emerald-700 font-semibold">.NET 10 (LTS) / ASP.NET Core Controllers</td>
+                                <td class="py-2.5 px-4">Hiệu năng cao, hỗ trợ dài hạn, chuẩn hóa Controller + API Versioning, không dùng Minimal API.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-2.5 px-4 font-semibold text-slate-800">Kiến trúc</td>
+                                <td class="py-2.5 px-4 font-mono text-xs text-emerald-700 font-semibold">Clean Architecture + CQRS</td>
+                                <td class="py-2.5 px-4">Tách biệt Domain Logic (FEFO, State Machine) khỏi DB/Web; tách luồng Đọc (Query) và Ghi (Command).</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-2.5 px-4 font-semibold text-slate-800">Mediator & Pipeline</td>
+                                <td class="py-2.5 px-4 font-mono text-xs text-emerald-700 font-semibold">MediatR</td>
+                                <td class="py-2.5 px-4">Giảm coupling giữa Controller và Handler; xử lý tập trung Validation, Logging, Transaction qua Behaviors.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-2.5 px-4 font-semibold text-slate-800">Validation</td>
+                                <td class="py-2.5 px-4 font-mono text-xs text-emerald-700 font-semibold">FluentValidation</td>
+                                <td class="py-2.5 px-4">Kiểm tra chặt chẽ quy tắc dữ liệu SRS (định dạng SKU, HSD &gt; NSX, giá KM &lt; giá lẻ) trước khi vào Handler.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-2.5 px-4 font-semibold text-slate-800">Database & ORM</td>
+                                <td class="py-2.5 px-4 font-mono text-xs text-emerald-700 font-semibold">PostgreSQL 17+ &amp; EF Core 10 (Npgsql)</td>
+                                <td class="py-2.5 px-4">Giao dịch ACID mạnh mẽ, hỗ trợ <code>jsonb</code> cho Audit Log, <code>xmin</code> Concurrency Token và Row-level Locking.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-2.5 px-4 font-semibold text-slate-800">Background Jobs</td>
+                                <td class="py-2.5 px-4 font-mono text-xs text-emerald-700 font-semibold">Quartz.NET (PostgreSQL JobStore)</td>
+                                <td class="py-2.5 px-4">Chạy Cronjob lúc <code>00:00</code> hàng ngày quét lô Cận date (BR-01) và Khóa lô Hết hạn (BR-03).</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-2.5 px-4 font-semibold text-slate-800">Auth & Security</td>
+                                <td class="py-2.5 px-4 font-mono text-xs text-emerald-700 font-semibold">JWT Bearer + BCrypt.Net + RateLimiter</td>
+                                <td class="py-2.5 px-4">Xác thực Stateless, băm mật khẩu BCrypt (WorkFactor ≥ 12), Policy-based RBAC và chống Brute-force.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-2.5 px-4 font-semibold text-slate-800">Export & Logging</td>
+                                <td class="py-2.5 px-4 font-mono text-xs text-emerald-700 font-semibold">ClosedXML, QuestPDF, Serilog</td>
+                                <td class="py-2.5 px-4">Xuất báo cáo <code>.xlsx</code> &amp; <code>.pdf</code> chuẩn định dạng; Structured Logging &amp; Audit Trail.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 1.2 Clean Architecture & Solution Structure -->
+            <div id="arch-clean" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                <h3 class="text-lg font-bold text-slate-800 mb-4">1.2. Clean Architecture Dependency Rule &amp; Cấu trúc Solution</h3>
+
+                <!-- Visual Layer Diagram -->
+                <div class="grid sm:grid-cols-4 gap-3 mb-6 text-xs">
+                    <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                        <div class="font-bold text-emerald-900 mb-1">1. Domain (Core)</div>
+                        <p class="text-emerald-800">Entities, Enums, ValueObjects, Domain Exceptions, Domain Events. <strong>0 phụ thuộc ngoài.</strong></p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
+                        <div class="font-bold text-blue-900 mb-1">2. Application</div>
+                        <p class="text-blue-800">CQRS Commands/Queries, MediatR Handlers, FluentValidators, Pipeline Behaviors, Interfaces.</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+                        <div class="font-bold text-amber-900 mb-1">3. Infrastructure</div>
+                        <p class="text-amber-800">EF Core DbContext, PostgreSQL Migrations, Audit Interceptor, Quartz Jobs, JWT, Export Services.</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-100 border border-slate-300">
+                        <div class="font-bold text-slate-900 mb-1">4. API (Presentation)</div>
+                        <p class="text-slate-700">ASP.NET Core Controllers, Middlewares (Exception, Security Headers), Filters, DI Composition.</p>
+                    </div>
+                </div>
+
+                <!-- Solution Tree -->
+                <div class="bg-slate-900 text-slate-100 rounded-xl p-4 sm:p-5 overflow-x-auto text-xs leading-relaxed">
+<pre><code>FreshFruitMS.sln
+├── src/
+│   ├── FreshFruitMS.Domain/                   # Core Layer (No external dependencies)
+│   │   ├── Common/                            # BaseEntity, IAuditableEntity, IDomainEvent
+│   │   ├── Entities/                          # Product, Category, Batch, InventoryVoucher, Order, OrderItem, AuditLog
+│   │   ├── Enums/                             # UnitOfMeasure, BatchStatus, OrderStatus, TransactionType, ReturnCondition
+│   │   ├── Exceptions/                        # DomainException, InsufficientStockException, InvalidStateTransitionException
+│   │   └── Services/                          # FefoAllocationDomainService (Pure business logic)
+│   │
+│   ├── FreshFruitMS.Application/              # Use Cases Layer (Depends ONLY on Domain)
+│   │   ├── Common/
+│   │   │   ├── Behaviors/                     # LoggingBehavior, ValidationBehavior, TransactionBehavior
+│   │   │   ├── Interfaces/                    # IApplicationDbContext, ICurrentUserService, IExportService, IDateTimeProvider
+│   │   │   └── Models/                        # ApiResponse&lt;T&gt;, PagedList&lt;T&gt;
+│   │   └── Features/                          # Vertical Slice organization by SRS Module
+│   │       ├── Auth/                          # Commands: Login, RefreshToken, RevokeToken
+│   │       ├── Products/                      # Commands: CreateProduct, UpdatePrices, Deactivate | Queries: GetProducts, GetExpiringBatches
+│   │       ├── Inventory/                     # Commands: ImportStock, CreateWasteVoucher, ApproveWaste, AuditStock
+│   │       ├── Orders/                        # Commands: CreatePosOrder, CreateOnlineOrder, TransitionStatus, ReturnOrder
+│   │       └── Reports/                       # Queries: GetRevenueReport, GetXntReport, GetWasteRateReport, ExportReport
+│   │
+│   ├── FreshFruitMS.Infrastructure/           # External Concerns (Depends on Application &amp; Domain)
+│   │   ├── Persistence/
+│   │   │   ├── ApplicationDbContext.cs        # EF Core 10 DbContext
+│   │   │   ├── Interceptors/                  # AuditableEntityInterceptor (auto-log to audit_logs)
+│   │   │   ├── Configurations/                # Fluent API IEntityTypeConfiguration&lt;T&gt;
+│   │   │   └── Migrations/                    # Npgsql Migrations
+│   │   ├── BackgroundJobs/                    # DailyBatchExpiryJob (Cron 00:00 UTC+7)
+│   │   ├── Identity/                          # JwtTokenGenerator, BcryptPasswordHasher, PolicyDefinitions
+│   │   └── Services/                          # ExcelExportService (ClosedXML), PdfExportService (QuestPDF)
+│   │
+│   └── FreshFruitMS.Api/                      # Presentation Layer (Controllers - NO Minimal API)
+│       ├── Controllers/
+│       │   └── v1/                            # BaseApiController, AuthController, ProductsController, InventoryController, OrdersController, ReportsController
+│       ├── Middlewares/                       # GlobalExceptionHandlerMiddleware, SecurityHeadersMiddleware
+│       ├── Filters/                           # IdempotencyActionFilter (chống trùng đơn POS)
+│       └── Program.cs                         # builder.Services.AddControllers(), AddMediatR(), AddValidatorsFromAssembly()
+└── tests/
+    ├── FreshFruitMS.UnitTests/                # xUnit + FluentAssertions (FEFO, State Machine, Validators)
+    └── FreshFruitMS.IntegrationTests/         # WebApplicationFactory + Testcontainers.PostgreSql</code></pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 2: DATABASE & EF CORE 10 -->
+        <!-- ========================================================= -->
+        <section id="database" class="scroll-mt-24 mb-14">
+            <div class="flex items-center gap-3 mb-6">
+                <span class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">02</span>
+                <h2 class="text-2xl font-bold text-slate-900">Thiết kế Cơ sở dữ liệu (PostgreSQL &amp; EF Core 10)</h2>
+            </div>
+
+            <!-- 2.1 Core Entities -->
+            <div id="db-entities" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mb-6">
+                <h3 class="text-lg font-bold text-slate-800 mb-4">2.1. Các bảng cốt lõi &amp; Ánh xạ nghiệp vụ SRS</h3>
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                                <th class="py-3 px-4 font-semibold">Tên bảng (PostgreSQL)</th>
+                                <th class="py-3 px-4 font-semibold">Cột trọng yếu</th>
+                                <th class="py-3 px-4 font-semibold">Ràng buộc &amp; Quy tắc SRS</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-600">
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-2.5 px-4 font-mono text-xs font-semibold text-slate-800">products</td>
+                                <td class="py-2.5 px-4 font-mono text-xs">id, sku_code, product_name, category_id, unit_of_measure, retail_price, wholesale_price, promo_price, min_stock, is_active</td>
+                                <td class="py-2.5 px-4"><code>sku_code</code> Unique (<code>FR-[LOAI]-[STT]</code>). Dùng <code>is_active</code> cho Soft Delete (BR-04).</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-2.5 px-4 font-mono text-xs font-semibold text-slate-800">batches</td>
+                                <td class="py-2.5 px-4 font-mono text-xs">id, batch_code, product_id, mfg_date, exp_date, cost_price, initial_qty, available_qty, reserved_qty, status, xmin</td>
+                                <td class="py-2.5 px-4"><code>batch_code</code> (<code>LOT-YYYYMMDD-SEQ</code>). Hỗ trợ tách <code>available_qty</code> và <code>reserved_qty</code> cho đơn Online (BR-10).</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-2.5 px-4 font-mono text-xs font-semibold text-slate-800">inventory_vouchers</td>
+                                <td class="py-2.5 px-4 font-mono text-xs">id, voucher_code, transaction_type, supplier_id, status, total_cost_value, reason_note, created_by, approved_by</td>
+                                <td class="py-2.5 px-4"><code>voucher_code</code> (<code>PN-/PX-YYYYMMDD-XXX</code>). Phiếu <code>Completed</code> bị khóa chỉnh sửa (BR-08); hủy &gt; 500k cần duyệt (BR-07).</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-2.5 px-4 font-mono text-xs font-semibold text-slate-800">orders &amp; order_items</td>
+                                <td class="py-2.5 px-4 font-mono text-xs">id, order_code, channel (POS/Online), status, total_amount, total_cogs, cancel_reason, completed_at</td>
+                                <td class="py-2.5 px-4">Lưu <code>total_cogs</code> tại thời điểm bán để tính chính xác Lợi nhuận gộp trong Báo cáo 01.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-2.5 px-4 font-mono text-xs font-semibold text-slate-800">order_batch_allocations</td>
+                                <td class="py-2.5 px-4 font-mono text-xs">id, order_item_id, batch_id, allocated_qty, unit_cost_snapshot</td>
+                                <td class="py-2.5 px-4">Truy vết chính xác từng dòng hàng đã trừ từ lô FEFO nào để hoàn trả đúng mã lô khi Hủy/Hoàn hàng.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-2.5 px-4 font-mono text-xs font-semibold text-slate-800">audit_logs</td>
+                                <td class="py-2.5 px-4 font-mono text-xs">id, user_id, action, entity_name, entity_id, old_values (jsonb), new_values (jsonb), ip_address, created_at</td>
+                                <td class="py-2.5 px-4">Tự động ghi vết qua EF Core Interceptor cho mọi thao tác sửa giá, hủy đơn, duyệt xuất hủy.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 2.2 PostgreSQL Constraints & Indexing -->
+            <div id="db-sql" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mb-6">
+                <h3 class="text-lg font-bold text-slate-800 mb-3">2.2. PostgreSQL Check Constraints &amp; Chiến lược Indexing</h3>
+                <p class="text-xs sm:text-sm text-slate-600 mb-4">
+                    Bên cạnh FluentValidation ở tầng Application, hệ thống áp đặt ràng buộc cứng ngay tại PostgreSQL để đảm bảo toàn vẹn dữ liệu tuyệt đối và tối ưu tốc độ truy vấn FEFO cũng như báo cáo 1 năm (&lt; 3 giây).
+                </p>
+                <div class="bg-slate-900 text-slate-100 rounded-xl p-4 sm:p-5 overflow-x-auto text-xs leading-relaxed">
+<pre><code>-- 1. Check Constraints bảo vệ nghiệp vụ ở tầng Database
+ALTER TABLE products
+  ADD CONSTRAINT chk_products_price_positive CHECK (retail_price &gt; 0),
+  ADD CONSTRAINT chk_products_promo_less_retail CHECK (promo_price IS NULL OR promo_price &lt; retail_price);
+
+ALTER TABLE batches
+  ADD CONSTRAINT chk_batches_dates CHECK (exp_date &gt; mfg_date),
+  ADD CONSTRAINT chk_batches_non_negative_stock CHECK (available_qty &gt;= 0 AND reserved_qty &gt;= 0);
+
+-- 2. Composite Indexes tối ưu FEFO, Cronjob cận date và Báo cáo 1 năm
+-- Truy vấn chọn lô FEFO cực nhanh cho POS/Online
+CREATE INDEX idx_batches_fefo ON batches (product_id, exp_date ASC)
+  WHERE status &lt;&gt; 'Expired' AND available_qty &gt; 0;
+
+-- Cronjob 00:00 quét lô sắp hết hạn / hết hạn
+CREATE INDEX idx_batches_expiry_scan ON batches (exp_date, status)
+  WHERE available_qty &gt; 0;
+
+-- Báo cáo Doanh thu &amp; Lợi nhuận 1 năm (&lt; 3 giây)
+CREATE INDEX idx_orders_reporting ON orders (completed_at DESC, channel, status)
+  WHERE status = 'Completed';
+
+-- Báo cáo Waste Rate &amp; XNT
+CREATE INDEX idx_vouchers_reporting ON inventory_vouchers (created_at DESC, transaction_type, status);</code></pre>
+                </div>
+            </div>
+
+            <!-- 2.3 Concurrency & Locking -->
+            <div id="db-concurrency" class="scroll-mt-24 bg-emerald-50/70 border border-emerald-200 rounded-2xl p-6">
+                <h3 class="text-base font-bold text-emerald-900 mb-3">2.3. Chiến lược Xử lý Đồng thời (Concurrency &amp; Chống Tồn kho âm BR-06)</h3>
+                <div class="grid md:grid-cols-2 gap-4 text-xs sm:text-sm text-emerald-950">
+                    <div class="bg-white/80 border border-emerald-200 rounded-xl p-4">
+                        <strong class="text-emerald-800 block mb-1.5">1. Optimistic Concurrency (PostgreSQL <code>xmin</code>)</strong>
+                        <p class="text-slate-600 leading-relaxed">Cấu hình <code>builder.Property(b =&gt; b.Version).IsRowVersion()</code> ánh xạ trực tiếp vào cột hệ thống <code>xmin</code> của PostgreSQL trên các bảng <code>products</code>, <code>batches</code>, <code>orders</code>. Ngăn chặn ghi đè dữ liệu (Lost Update) khi nhiều nhân viên cùng thao tác.</p>
+                    </div>
+                    <div class="bg-white/80 border border-emerald-200 rounded-xl p-4">
+                        <strong class="text-emerald-800 block mb-1.5">2. Pessimistic Row-Level Lock cho FEFO</strong>
+                        <p class="text-slate-600 leading-relaxed">Trong giao dịch thanh toán POS hoặc Xác nhận đơn Online, sử dụng <code>SELECT ... FROM batches WHERE product_id = @id AND available_qty &gt; 0 ORDER BY exp_date ASC FOR UPDATE</code> trong Transaction (<code>ReadCommitted</code>) để khóa dòng lô hàng, loại bỏ hoàn toàn race condition gây âm kho.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 3: CQRS, MEDIATR, FLUENTVALIDATION & CONTROLLERS -->
+        <!-- ========================================================= -->
+        <section id="cqrs-api" class="scroll-mt-24 mb-14">
+            <div class="flex items-center gap-3 mb-6">
+                <span class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">03</span>
+                <h2 class="text-2xl font-bold text-slate-900">CQRS, MediatR, FluentValidation &amp; REST Controllers</h2>
+            </div>
+
+            <!-- 3.1 MediatR Pipeline -->
+            <div id="cqrs-pipeline" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mb-6">
+                <h3 class="text-lg font-bold text-slate-800 mb-4">3.1. Luồng xử lý MediatR Pipeline Behaviors</h3>
+                <p class="text-xs sm:text-sm text-slate-600 mb-5">
+                    Controller giữ vai trò mỏng (Thin Controller): chỉ nhận HTTP Request, gửi Command/Query qua <code>ISender.Send()</code> và trả về HTTP Status Code. Toàn bộ cross-cutting concerns được thực thi tuần tự trong MediatR Pipeline:
+                </p>
+
+                <!-- Visual Pipeline -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 overflow-x-auto mb-5">
+                    <div class="flex items-center justify-between gap-2 min-w-[680px] text-xs">
+                        <div class="px-3 py-2.5 rounded-lg bg-slate-800 text-white font-semibold text-center w-32">Controller<br><span class="text-[10px] font-normal text-slate-300">HTTP Request</span></div>
+                        <span class="text-emerald-600 font-bold">→</span>
+                        <div class="px-3 py-2.5 rounded-lg bg-blue-100 text-blue-900 border border-blue-200 font-semibold text-center w-36">1. LoggingBehavior<br><span class="text-[10px] font-normal">CorrelationId &amp; Timer</span></div>
+                        <span class="text-emerald-600 font-bold">→</span>
+                        <div class="px-3 py-2.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-200 font-semibold text-center w-40">2. ValidationBehavior<br><span class="text-[10px] font-normal">FluentValidation Rules</span></div>
+                        <span class="text-emerald-600 font-bold">→</span>
+                        <div class="px-3 py-2.5 rounded-lg bg-purple-100 text-purple-900 border border-purple-200 font-semibold text-center w-40">3. TransactionBehavior<br><span class="text-[10px] font-normal">Only ICommand (ACID)</span></div>
+                        <span class="text-emerald-600 font-bold">→</span>
+                        <div class="px-3 py-2.5 rounded-lg bg-emerald-600 text-white font-semibold text-center w-36">Request Handler<br><span class="text-[10px] font-normal text-emerald-100">Domain + EF Core</span></div>
+                    </div>
+                </div>
+
+                <div class="grid sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <h4 class="font-bold text-slate-800 mb-1.5">Luồng Ghi (Commands — <code>ICommand&lt;T&gt;</code>)</h4>
+                        <p class="text-slate-600">Chạy đầy đủ <code>ValidationBehavior</code> và <code>TransactionBehavior</code>. Mọi thay đổi trạng thái (tạo đơn, nhập kho, duyệt hủy) được commit nguyên tử cùng với <code>AuditLog</code>.</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <h4 class="font-bold text-slate-800 mb-1.5">Luồng Đọc (Queries — <code>IQuery&lt;T&gt;</code>)</h4>
+                        <p class="text-slate-600">Bỏ qua <code>TransactionBehavior</code> để giảm overhead. Sử dụng <code>AsNoTracking()</code> + Projection trực tiếp sang DTO, hoặc <code>IMemoryCache</code> cho danh mục sản phẩm POS.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3.2 REST Controllers Interactive Table -->
+            <div id="api-controllers" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-6">
+                <div class="bg-slate-800 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-bold tracking-wide">3.2. Danh mục RESTful API Controllers (v1 — Không dùng Minimal API)</h3>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1 bg-slate-700/80 p-1 rounded-lg text-xs no-print" id="api-filter-btns">
+                        <button data-module="all" class="px-2.5 py-1 rounded-md bg-emerald-500 text-white font-medium transition cursor-pointer">Tất cả</button>
+                        <button data-module="products" class="px-2.5 py-1 rounded-md text-slate-300 hover:text-white transition cursor-pointer">Products</button>
+                        <button data-module="inventory" class="px-2.5 py-1 rounded-md text-slate-300 hover:text-white transition cursor-pointer">Inventory</button>
+                        <button data-module="orders" class="px-2.5 py-1 rounded-md text-slate-300 hover:text-white transition cursor-pointer">Orders</button>
+                        <button data-module="reports" class="px-2.5 py-1 rounded-md text-slate-300 hover:text-white transition cursor-pointer">Reports</button>
+                    </div>
+                </div>
+                <div class="p-4 sm:p-5 overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm" id="api-endpoints-table">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
+                                <th class="py-2.5 px-3">Method</th>
+                                <th class="py-2.5 px-3">Endpoint Route</th>
+                                <th class="py-2.5 px-3">Controller / CQRS Request</th>
+                                <th class="py-2.5 px-3">Policy (RBAC)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-700">
+                            <!-- Products -->
+                            <tr data-module="products" class="hover:bg-slate-50">
+                                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-mono font-bold text-[11px]">GET</span></td>
+                                <td class="py-2.5 px-3 font-mono text-xs">/api/v1/products</td>
+                                <td class="py-2.5 px-3"><code>ProductsController</code> → <code>GetProductsQuery</code></td>
+                                <td class="py-2.5 px-3 text-xs">Admin, Cashier, Warehouse</td>
+                            </tr>
+                            <tr data-module="products" class="hover:bg-slate-50">
+                                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono font-bold text-[11px]">POST</span></td>
+                                <td class="py-2.5 px-3 font-mono text-xs">/api/v1/products</td>
+                                <td class="py-2.5 px-3"><code>ProductsController</code> → <code>CreateProductCommand</code></td>
+                                <td class="py-2.5 px-3 text-xs font-semibold text-emerald-700">AdminOnly</td>
+                            </tr>
+                            <tr data-module="products" class="hover:bg-slate-50">
+                                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-mono font-bold text-[11px]">PUT</span></td>
+                                <td class="py-2.5 px-3 font-mono text-xs">/api/v1/products/{id}/prices</td>
+                                <td class="py-2.5 px-3"><code>ProductsController</code> → <code>UpdateProductPriceCommand</code> (Check BR-05)</td>
+                                <td class="py-2.5 px-3 text-xs font-semibold text-emerald-700">AdminOnly</td>
+                            </tr>
+                            <tr data-module="products" class="hover:bg-slate-50">
+                                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-mono font-bold text-[11px]">PATCH</span></td>
+                                <td class="py-2.5 px-3 font-mono text-xs">/api/v1/products/{id}/deactivate</td>
+                                <td class="py-2.5 px-3"><code>ProductsController</code> → <code>DeactivateProductCommand</code> (Soft Delete BR-04)</td>
+                                <td class="py-2.5 px-3 text-xs font-semibold text-emerald-700">AdminOnly</td>
+                            </tr>
+                            <!-- Inventory -->
+                            <tr data-module="inventory" class="hover:bg-slate-50">
+                                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono font-bold text-[11px]">POST</span></td>
+                                <td class="py-2.5 px-3 font-mono text-xs">/api/v1/inventory/import</td>
+                                <td class="py-2.5 px-3"><code>InventoryController</code> → <code>ImportStockCommand</code> (Tạo Mã Lô NSX/HSD)</td>
+                                <td class="py-2.5 px-3 text-xs">Admin, Warehouse</td>
+                            </tr>
+                            <tr data-module="inventory" class="hover:bg-slate-50">
+                                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono font-bold text-[11px]">POST</span></td>
+                                <td class="py-2.5 px-3 font-mono text-xs">/api/v1/inventory/waste</td>
+                                <td class="py-2.5 px-3"><code>InventoryController</code> → <code>CreateWasteVoucherCommand</code> (Check BR-07)</td>
+                                <td class="py-2.5 px-3 text-xs">Admin, Warehouse</td>
+                            </tr>
+                            <tr data-module="inventory" class="hover:bg-slate-50">
+                                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-mono font-bold text-[11px]">PUT</span></td>
+                                <td class="py-2.5 px-3 font-mono text-xs">/api/v1/inventory/vouchers/{id}/approve</td>
+                                <td class="py-2.5 px-3"><code>InventoryController</code> → <code>ApproveWasteVoucherCommand</code></td>
+                                <td class="py-2.5 px-3 text-xs font-semibold text-emerald-700">AdminOnly</td>
+                            </tr>
+                            <tr data-module="inventory" class="hover:bg-slate-50">
+                                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono font-bold text-[11px]">POST</span></td>
+                                <td class="py-2.5 px-3 font-mono text-xs">/api/v1/inventory/audit</td>
+                                <td class="py-2.5 px-3"><code>InventoryController</code> → <code>CreateStockAuditCommand</code> (Hao hụt ≤ 2% BR-09)</td>
+                                <td class="py-2.5 px-3 text-xs">Admin, Warehouse</td>
+                            </tr>
+                            <!-- Orders -->
+                            <tr data-module="orders" class="hover:bg-slate-50">
+                                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono font-bold text-[11px]">POST</span></td>
+                                <td class="py-2.5 px-3 font-mono text-xs">/api/v1/orders/pos</td>
+                                <td class="py-2.5 px-3"><code>OrdersController</code> → <code>CreatePosOrderCommand</code> (FEFO + Idempotency)</td>
+                                <td class="py-2.5 px-3 text-xs">Admin, Cashier</td>
+                            </tr>
+                            <tr data-module="orders" class="hover:bg-slate-50">
+                                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono font-bold text-[11px]">POST</span></td>
+                                <td class="py-2.5 px-3 font-mono text-xs">/api/v1/orders/online</td>
+                                <td class="py-2.5 px-3"><code>OrdersController</code> → <code>CreateOnlineOrderCommand</code></td>
+                                <td class="py-2.5 px-3 text-xs">Admin, Cashier</td>
+                            </tr>
+                            <tr data-module="orders" class="hover:bg-slate-50">
+                                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-mono font-bold text-[11px]">PATCH</span></td>
+                                <td class="py-2.5 px-3 font-mono text-xs">/api/v1/orders/{id}/status</td>
+                                <td class="py-2.5 px-3"><code>OrdersController</code> → <code>TransitionOrderStatusCommand</code></td>
+                                <td class="py-2.5 px-3 text-xs">Role-checked by State</td>
+                            </tr>
+                            <tr data-module="orders" class="hover:bg-slate-50">
+                                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono font-bold text-[11px]">POST</span></td>
+                                <td class="py-2.5 px-3 font-mono text-xs">/api/v1/orders/{id}/return</td>
+                                <td class="py-2.5 px-3"><code>OrdersController</code> → <code>ReturnFreshOrderCommand</code> (24h + Kiểm định)</td>
+                                <td class="py-2.5 px-3 text-xs font-semibold text-emerald-700">AdminOnly</td>
+                            </tr>
+                            <!-- Reports -->
+                            <tr data-module="reports" class="hover:bg-slate-50">
+                                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-mono font-bold text-[11px]">GET</span></td>
+                                <td class="py-2.5 px-3 font-mono text-xs">/api/v1/reports/revenue-profit</td>
+                                <td class="py-2.5 px-3"><code>ReportsController</code> → <code>GetRevenueProfitQuery</code></td>
+                                <td class="py-2.5 px-3 text-xs font-semibold text-emerald-700">AdminOnly</td>
+                            </tr>
+                            <tr data-module="reports" class="hover:bg-slate-50">
+                                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-mono font-bold text-[11px]">GET</span></td>
+                                <td class="py-2.5 px-3 font-mono text-xs">/api/v1/reports/inventory-xnt</td>
+                                <td class="py-2.5 px-3"><code>ReportsController</code> → <code>GetInventoryXntQuery</code></td>
+                                <td class="py-2.5 px-3 text-xs">Admin, Warehouse</td>
+                            </tr>
+                            <tr data-module="reports" class="hover:bg-slate-50">
+                                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-mono font-bold text-[11px]">GET</span></td>
+                                <td class="py-2.5 px-3 font-mono text-xs">/api/v1/reports/waste-rate</td>
+                                <td class="py-2.5 px-3"><code>ReportsController</code> → <code>GetWasteRateQuery</code></td>
+                                <td class="py-2.5 px-3 text-xs">Admin, Warehouse</td>
+                            </tr>
+                            <tr data-module="reports" class="hover:bg-slate-50">
+                                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-mono font-bold text-[11px]">GET</span></td>
+                                <td class="py-2.5 px-3 font-mono text-xs">/api/v1/reports/export?format=xlsx|pdf</td>
+                                <td class="py-2.5 px-3"><code>ReportsController</code> → <code>ExportReportQuery</code> (ClosedXML / QuestPDF)</td>
+                                <td class="py-2.5 px-3 text-xs">Admin, Warehouse</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 3.3 Standard Response & Error -->
+            <div id="api-response" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                <h3 class="text-lg font-bold text-slate-800 mb-3">3.3. Chuẩn phản hồi API &amp; Xử lý ngoại lệ toàn cục (RFC 7807)</h3>
+                <p class="text-xs sm:text-sm text-slate-600 mb-4">
+                    <code>GlobalExceptionHandlerMiddleware</code> (triển khai <code>IExceptionHandler</code> của .NET 10) bắt toàn bộ ngoại lệ và ánh xạ về chuẩn <strong>RFC 7807 <code>ProblemDetails</code></strong>, tuyệt đối không rò rỉ Stack Trace ở môi trường Production:
+                </p>
+                <div class="grid sm:grid-cols-2 gap-4 text-xs">
+                    <div class="bg-slate-900 text-slate-100 rounded-xl p-4 overflow-x-auto">
+                        <div class="text-emerald-400 font-mono font-semibold mb-2">// Thành công (HTTP 200 / 201)</div>
+<pre><code>{
+  "success": true,
+  "data": { "orderCode": "ORD-20261216-042" },
+  "traceId": "00-4bf92f3577b34da6a3ce929d0e0e4736"
+}</code></pre>
+                    </div>
+                    <div class="bg-slate-900 text-slate-100 rounded-xl p-4 overflow-x-auto">
+                        <div class="text-rose-400 font-mono font-semibold mb-2">// Lỗi Validation (HTTP 400 ProblemDetails)</div>
+<pre><code>{
+  "type": "https://freshfruit.ms/errors/validation",
+  "title": "Dữ liệu đầu vào không hợp lệ",
+  "status": 400,
+  "errors": { "expDate": ["HSD phải lớn hơn NSX"] }
+}</code></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 4: NGHIỆP VỤ CỐT LÕI -->
+        <!-- ========================================================= -->
+        <section id="domain-logic" class="scroll-mt-24 mb-14">
+            <div class="flex items-center gap-3 mb-6">
+                <span class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">04</span>
+                <h2 class="text-2xl font-bold text-slate-900">Thiết kế Nghiệp vụ Cốt lõi (Core Domain Logic)</h2>
+            </div>
+
+            <!-- 4.1 FEFO & Stock Reservation -->
+            <div id="logic-fefo" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mb-6">
+                <h3 class="text-lg font-bold text-slate-800 mb-3">4.1. Thuật toán Xuất kho FEFO &amp; Tạm giữ tồn kho (BR-06, BR-10)</h3>
+                <ol class="space-y-2 text-xs sm:text-sm text-slate-700 list-decimal list-inside mb-4">
+                    <li>Khóa bi quan (<code>FOR UPDATE</code>) danh sách <code>batches</code> thuộc <code>product_id</code> thỏa mãn <code>status != Expired</code> và <code>available_qty &gt; 0</code>, sắp xếp tăng dần theo <code>exp_date ASC</code>.</li>
+                    <li>Kiểm tra <code>SUM(available_qty) &gt;= requested_qty</code>. Nếu thiếu, ném <code>InsufficientStockException</code> (HTTP 409 Conflict — chặn tồn kho âm BR-06).</li>
+                    <li>Duyệt tuần tự từng lô, lấy <code>take = Math.Min(remaining, batch.AvailableQty)</code>. Nếu lô 1 không đủ, tự động tách tiếp sang lô 2, lô 3 và ghi nhận từng dòng vào bảng <code>order_batch_allocations</code>.</li>
+                    <li><strong>Phân nhánh theo kênh:</strong>
+                        <ul class="ml-6 mt-1.5 space-y-1 list-disc text-slate-600">
+                            <li><strong>Đơn POS:</strong> Trừ thẳng <code>available_qty -= take</code>, chốt <code>total_cogs += take * batch.CostPrice</code> và chuyển trạng thái <code>Completed</code>.</li>
+                            <li><strong>Đơn Online (Confirmed):</strong> Thực hiện tạm giữ <code>available_qty -= take; reserved_qty += take</code>. Khi chuyển sang <code>Shipping</code> mới trừ <code>reserved_qty -= take</code> (xuất kho chính thức).</li>
+                        </ul>
+                    </li>
+                </ol>
+            </div>
+
+            <!-- 4.2 Order State Machine & Fresh Return -->
+            <div id="logic-order" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mb-6">
+                <h3 class="text-lg font-bold text-slate-800 mb-3">4.2. Order State Machine &amp; Xử lý Hoàn hàng Trái cây tươi</h3>
+                <div class="grid md:grid-cols-2 gap-4 text-xs sm:text-sm">
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <h4 class="font-bold text-slate-800 mb-2">Kiểm soát chuyển trạng thái trong Domain Entity</h4>
+                        <p class="text-slate-600 leading-relaxed mb-2">Mọi chuyển đổi đi qua phương thức <code>order.TransitionTo(nextStatus, currentUserRole)</code>. Bảng chuyển hợp lệ được định nghĩa cứng trong Domain để ngăn API gọi nhảy cóc trạng thái:</p>
+                        <ul class="space-y-1 text-xs font-mono text-slate-700 list-disc list-inside">
+                            <li>Pending → Confirmed | Cancelled</li>
+                            <li>Confirmed → Packing | Cancelled (Hoàn reserved_qty)</li>
+                            <li>Packing → Shipping | Cancelled (Hoàn reserved_qty)</li>
+                            <li>Shipping → Completed | Returned</li>
+                            <li>Completed → Returned (Chỉ trong vòng 24h)</li>
+                        </ul>
+                    </div>
+                    <div class="p-4 rounded-xl bg-orange-50/70 border border-orange-200">
+                        <h4 class="font-bold text-orange-900 mb-2">Quy trình Hoàn hàng đặc thù (24h)</h4>
+                        <p class="text-orange-950 leading-relaxed mb-2"><code>ReturnFreshOrderCommand</code> kiểm tra <code>Now - order.CompletedAt &lt;= 24h</code> và yêu cầu Admin duyệt kèm kết quả kiểm định của Thủ kho:</p>
+                        <ul class="space-y-1.5 text-xs text-orange-900 list-disc list-inside">
+                            <li><strong>Condition = Good:</strong> Cộng lại số lượng vào đúng <code>batch_id</code> cũ (dựa theo <code>order_batch_allocations</code>) nếu lô chưa hết hạn.</li>
+                            <li><strong>Condition = Damaged:</strong> Tự động tạo <code>InventoryVoucher</code> loại <code>EXPORT_WASTE</code> liên kết với <code>order_id</code> để tính vào <strong>Waste Rate</strong>.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4.3 Cronjob & Waste Approval -->
+            <div id="logic-jobs" class="scroll-mt-24 bg-amber-50/70 border border-amber-200 rounded-2xl p-6">
+                <h3 class="text-base font-bold text-amber-900 mb-3">4.3. Background Jobs (Quartz.NET) &amp; Luồng Phê duyệt Xuất hủy</h3>
+                <ul class="space-y-2.5 text-xs sm:text-sm text-amber-950">
+                    <li><strong class="font-mono text-amber-800">DailyBatchExpiryJob (Cron <code>0 0 0 * * ?</code> UTC+7):</strong> Thực thi batch update bằng EF Core <code>ExecuteUpdateAsync()</code> lúc 00:00 hàng ngày: chuyển lô còn tồn có <code>exp_date - Today &lt;= 3</code> sang <code>ExpiringSoon</code> (BR-01), và <code>Today &gt; exp_date</code> sang <code>Expired</code> (BR-03), đồng thời đẩy thông báo lên Dashboard.</li>
+                    <li><strong class="font-mono text-amber-800">Phê duyệt Xuất hủy (BR-07):</strong> Trong <code>CreateWasteVoucherCommandHandler</code>, hệ thống tự tính <code>total_cost_value = SUM(qty * batch.CostPrice)</code>. Nếu <code>&gt; 500_000 VNĐ</code> và người tạo không phải Admin, lưu phiếu ở trạng thái <code>PendingApproval</code> (chưa trừ kho) chờ Admin gọi <code>ApproveWasteVoucherCommand</code>.</li>
+                    <li><strong class="font-mono text-amber-800">Cảnh báo bán lỗ (BR-05):</strong> Khi cập nhật giá, nếu <code>new_price &lt; avg_cost_price</code> và flag <code>confirmNegativeMargin == false</code>, API trả về HTTP 422 kèm thông tin biên lợi nhuận âm để Frontend hiển thị hộp thoại xác nhận.</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 5: OWASP TOP 10 & RBAC -->
+        <!-- ========================================================= -->
+        <section id="security" class="scroll-mt-24 mb-14">
+            <div class="flex items-center gap-3 mb-6">
+                <span class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">05</span>
+                <h2 class="text-2xl font-bold text-slate-900">Bảo mật theo chuẩn OWASP Top 10 &amp; Phân quyền (RBAC)</h2>
+            </div>
+
+            <!-- 5.1 OWASP Top 10 Table -->
+            <div id="sec-owasp" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-6">
+                <div class="bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-sm font-bold tracking-wide">5.1. Ma trận Phòng vệ OWASP Top 10 trong .NET 10</h3>
+                    <div class="flex flex-wrap items-center gap-1 bg-slate-800 p-1 rounded-lg text-xs no-print" id="owasp-filter-btns">
+                        <button data-cat="all" class="px-2.5 py-1 rounded-md bg-emerald-500 text-white font-medium transition cursor-pointer">Tất cả (10)</button>
+                        <button data-cat="auth" class="px-2.5 py-1 rounded-md text-slate-300 hover:text-white transition cursor-pointer">Auth &amp; Access</button>
+                        <button data-cat="data" class="px-2.5 py-1 rounded-md text-slate-300 hover:text-white transition cursor-pointer">Data &amp; Injection</button>
+                        <button data-cat="ops" class="px-2.5 py-1 rounded-md text-slate-300 hover:text-white transition cursor-pointer">Design &amp; Ops</button>
+                    </div>
+                </div>
+                <div class="p-4 sm:p-5 overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm" id="owasp-table">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
+                                <th class="py-2.5 px-3 w-48">Mã OWASP Top 10</th>
+                                <th class="py-2.5 px-3">Biện pháp Kỹ thuật Triển khai trong FreshFruit MS</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-700">
+                            <tr data-cat="auth" class="hover:bg-slate-50">
+                                <td class="py-3 px-3 font-semibold text-rose-700 font-mono text-xs">A01: Broken Access Control</td>
+                                <td class="py-3 px-3">Áp dụng Policy-based RBAC (<code>[Authorize(Policy = "...")]</code>) trên từng Action. Mặc định chặn truy cập (FallbackPolicy yêu cầu Authenticated). Kiểm tra vai trò chặt ở luồng duyệt xuất hủy &gt; 500k, duyệt hoàn hàng, xem lợi nhuận.</td>
+                            </tr>
+                            <tr data-cat="data" class="hover:bg-slate-50">
+                                <td class="py-3 px-3 font-semibold text-rose-700 font-mono text-xs">A02: Cryptographic Failures</td>
+                                <td class="py-3 px-3">Bắt buộc HTTPS/TLS 1.3 (<code>UseHsts</code>, <code>UseHttpsRedirection</code>). Mã hóa mật khẩu bằng <strong>BCrypt</strong> (WorkFactor ≥ 12). Quản lý JWT Signing Key và DB Connection String qua Environment Variables / Vault, không hardcode trong <code>appsettings.json</code>.</td>
+                            </tr>
+                            <tr data-cat="data" class="hover:bg-slate-50">
+                                <td class="py-3 px-3 font-semibold text-rose-700 font-mono text-xs">A03: Injection</td>
+                                <td class="py-3 px-3">100% truy vấn dùng EF Core LINQ hoặc Parameterized SQL (<code>FromSqlInterpolated</code>). Tuyệt đối cấm nối chuỗi SQL. Validate nghiêm ngặt định dạng chuỗi (SKU, tên sản phẩm, ghi chú) bằng <strong>FluentValidation</strong>.</td>
+                            </tr>
+                            <tr data-cat="ops" class="hover:bg-slate-50">
+                                <td class="py-3 px-3 font-semibold text-amber-700 font-mono text-xs">A04: Insecure Design</td>
+                                <td class="py-3 px-3">Đóng gói toàn bộ Business Rules (State Machine, FEFO, khóa sửa phiếu đã duyệt BR-08, chặn bán hàng hết hạn BR-03) vào Domain Entities. Không tin tưởng giá bán gửi từ client — Backend tự tra cứu giá từ DB khi tính tiền đơn hàng.</td>
+                            </tr>
+                            <tr data-cat="ops" class="hover:bg-slate-50">
+                                <td class="py-3 px-3 font-semibold text-amber-700 font-mono text-xs">A05: Security Misconfiguration</td>
+                                <td class="py-3 px-3">Tắt Swagger/Scalar và chi tiết Stack Trace ở Production. Cấu hình CORS theo Allowlist domain Frontend cố định. Bổ sung Security Headers qua Middleware: <code>X-Content-Type-Options: nosniff</code>, <code>X-Frame-Options: DENY</code>, <code>Referrer-Policy</code>, <code>CSP</code>.</td>
+                            </tr>
+                            <tr data-cat="ops" class="hover:bg-slate-50">
+                                <td class="py-3 px-3 font-semibold text-amber-700 font-mono text-xs">A06: Vulnerable Components</td>
+                                <td class="py-3 px-3">Tích hợp lệnh <code>dotnet list package --vulnerable --include-transitive</code> vào CI/CD pipeline để chặn build nếu có CVE nghiêm trọng; dùng Dependabot cập nhật định kỳ .NET 10, Npgsql, MediatR.</td>
+                            </tr>
+                            <tr data-cat="auth" class="hover:bg-slate-50">
+                                <td class="py-3 px-3 font-semibold text-rose-700 font-mono text-xs">A07: Identification &amp; Auth Failures</td>
+                                <td class="py-3 px-3">JWT Access Token ngắn hạn (15 phút) + Refresh Token (7 ngày) lưu hash trong DB có cơ chế Rotation &amp; Revocation. Áp dụng <strong>Rate Limiting</strong> (<code>AddRateLimiter</code> của .NET 10: tối đa 5 req/phút/IP) tại <code>POST /api/v1/auth/login</code> chống Brute-force.</td>
+                            </tr>
+                            <tr data-cat="data" class="hover:bg-slate-50">
+                                <td class="py-3 px-3 font-semibold text-amber-700 font-mono text-xs">A08: Software &amp; Data Integrity</td>
+                                <td class="py-3 px-3">Sử dụng <code>Idempotency-Key</code> Header cho API thanh toán POS chống tạo trùng đơn khi mạng chập chờn. Sử dụng Concurrency Token (<code>xmin</code>) bảo vệ toàn vẹn tồn kho. Không deserialize kiểu dữ liệu không an toàn.</td>
+                            </tr>
+                            <tr data-cat="ops" class="hover:bg-slate-50">
+                                <td class="py-3 px-3 font-semibold text-emerald-700 font-mono text-xs">A09: Security Logging &amp; Monitoring</td>
+                                <td class="py-3 px-3">Ghi log có cấu trúc bằng Serilog (kèm CorrelationId, UserId, IP) và tự động lưu bảng <code>audit_logs</code> cho mọi thao tác nhạy cảm (sửa giá, hủy đơn, xuất hủy, đăng nhập thất bại). Masking tuyệt đối mật khẩu &amp; token trong log.</td>
+                            </tr>
+                            <tr data-cat="ops" class="hover:bg-slate-50">
+                                <td class="py-3 px-3 font-semibold text-emerald-700 font-mono text-xs">A10: Server-Side Request Forgery (SSRF)</td>
+                                <td class="py-3 px-3">Phase 1 không thực hiện outbound HTTP request từ URL người dùng nhập. Khi mở rộng tích hợp đối tác vận chuyển (Phase 2), bắt buộc áp dụng URL Allowlist và chặn toàn bộ dải IP nội bộ (RFC 1918 / Link-local).</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 5.2 Policy-based RBAC -->
+            <div id="sec-rbac" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                <h3 class="text-lg font-bold text-slate-800 mb-3">5.2. Cấu hình Policy-based RBAC trong ASP.NET Core</h3>
+                <div class="bg-slate-900 text-slate-100 rounded-xl p-4 sm:p-5 overflow-x-auto text-xs leading-relaxed">
+<pre><code>// Ánh xạ trực tiếp Ma trận phân quyền SRS (Mục 6.1) thành Authorization Policies
+builder.Services.AddAuthorization(options =&gt;
+{
+    options.AddPolicy("AdminOnly", p =&gt; p.RequireRole("Admin"));
+    options.AddPolicy("ManageInventory", p =&gt; p.RequireRole("Admin", "Warehouse"));
+    options.AddPolicy("OperatePosAndOrders", p =&gt; p.RequireRole("Admin", "Cashier"));
+    options.AddPolicy("PackOrders", p =&gt; p.RequireRole("Admin", "Warehouse"));
+    options.AddPolicy("ViewInventoryReports", p =&gt; p.RequireRole("Admin", "Warehouse"));
+    options.AddPolicy("ViewExpiringBatches", p =&gt; p.RequireRole("Admin", "Cashier", "Warehouse"));
+});</code></pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 6: HIỆU NĂNG, TESTING & DEVOPS -->
+        <!-- ========================================================= -->
+        <section id="nfr-devops" class="scroll-mt-24 mb-10">
+            <div class="flex items-center gap-3 mb-6">
+                <span class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">06</span>
+                <h2 class="text-2xl font-bold text-slate-900">Hiệu năng, Kiểm thử, Backup &amp; Triển khai (NFRs)</h2>
+            </div>
+
+            <!-- 6.1 Performance -->
+            <div id="ops-perf" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mb-6">
+                <h3 class="text-lg font-bold text-slate-800 mb-4">6.1. Đáp ứng SLA Hiệu năng (Performance Targets)</h3>
+                <div class="grid sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <h4 class="font-bold text-slate-900">Tìm kiếm SP &amp; Thanh toán POS</h4>
+                            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono text-xs font-bold">&lt; 1 giây</span>
+                        </div>
+                        <p class="text-slate-600">Dùng <code>HybridCache</code> (.NET 10) lưu danh mục sản phẩm &amp; bảng giá (TTL 5 phút, tự invalidate khi Admin sửa giá). Dùng PostgreSQL <code>pg_trgm</code> GIN Index cho tìm kiếm tên trái cây có dấu/không dấu cực nhanh.</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <h4 class="font-bold text-slate-900">Báo cáo Dữ liệu 1 năm</h4>
+                            <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-mono text-xs font-bold">&lt; 3 giây</span>
+                        </div>
+                        <p class="text-slate-600">Truy vấn tổng hợp sử dụng <code>AsNoTracking()</code> + Projection SQL thuần túy trên các Composite Index (<code>idx_orders_reporting</code>, <code>idx_vouchers_reporting</code>) kết hợp phân trang Keyset/Offset.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6.2 Testing, Backup & Docker -->
+            <div id="ops-test" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                <h3 class="text-lg font-bold text-slate-800 mb-4">6.2. Kiểm thử, Sao lưu &amp; Đóng gói Triển khai</h3>
+                <div class="grid sm:grid-cols-3 gap-4 text-xs sm:text-sm">
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
+                        <h4 class="font-bold text-slate-900 mb-1.5">🧪 Chiến lược Kiểm thử</h4>
+                        <p class="text-slate-600"><strong>Unit Tests (xUnit):</strong> Bao phủ ≥ 85% cho thuật toán FEFO, Order State Machine và FluentValidators.<br><strong>Integration Tests:</strong> Dùng <code>Testcontainers.PostgreSql</code> kiểm thử luồng concurrent POS/Online thực tế.</p>
+                    </div>
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
+                        <h4 class="font-bold text-slate-900 mb-1.5">💾 Sao lưu Tự động</h4>
+                        <p class="text-slate-600">Cronjob hạ tầng chạy <code>pg_dump -Fc</code> nén mã hóa lúc <strong>02:00 sáng hàng ngày</strong>, tải lên Cloud Object Storage (S3/GCS) với chính sách lưu trữ xoay vòng tối thiểu <strong>30 ngày</strong>.</p>
+                    </div>
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
+                        <h4 class="font-bold text-slate-900 mb-1.5">🐳 Docker &amp; Health Checks</h4>
+                        <p class="text-slate-600">Multi-stage Dockerfile dùng <code>mcr.microsoft.com/dotnet/aspnet:10.0-alpine</code> (non-root user). Expose endpoint <code>/health/live</code> và <code>/health/ready</code> kiểm tra PostgreSQL + Quartz Scheduler.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Document Footer -->
+        <footer class="border-t border-slate-200 pt-6 text-center text-xs text-slate-400">
+            <p>© 2026 FreshFruit Management System — Tài liệu Đặc tả Kỹ thuật Backend (.NET 10 Clean Architecture) v1.0.</p>
+        </footer>
+    </main>
+
+    <!-- Interactive JavaScript -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // 1. Mobile Sidebar Toggle
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+            const menuBtn = document.getElementById('menu-toggle-btn');
+            const closeBtn = document.getElementById('close-sidebar-btn');
+
+            function openSidebar() { sidebar.classList.remove('-translate-x-full'); overlay.classList.remove('hidden'); }
+            function closeSidebar() { sidebar.classList.add('-translate-x-full'); overlay.classList.add('hidden'); }
+
+            if (menuBtn) menuBtn.addEventListener('click', openSidebar);
+            if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
+            if (overlay) overlay.addEventListener('click', closeSidebar);
+
+            document.querySelectorAll('#toc-nav a').forEach(link => {
+                link.addEventListener('click', () => { if (window.innerWidth < 1024) closeSidebar(); });
+            });
+
+            // 2. Sidebar Quick Search
+            const searchInput = document.getElementById('toc-search');
+            const tocGroups = document.querySelectorAll('.toc-group');
+            searchInput.addEventListener('input', (e) => {
+                const keyword = e.target.value.toLowerCase().trim();
+                tocGroups.forEach(group => {
+                    group.style.display = group.textContent.toLowerCase().includes(keyword) ? 'block' : 'none';
+                });
+            });
+
+            // 3. Scrollspy
+            const sections = document.querySelectorAll('section[id], div[id^="arch-"], div[id^="db-"], div[id^="cqrs-"], div[id^="api-"], div[id^="logic-"], div[id^="sec-"], div[id^="ops-"]');
+            const navLinks = document.querySelectorAll('#toc-nav a');
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const id = entry.target.getAttribute('id');
+                        navLinks.forEach(link => {
+                            link.classList.toggle('active', link.getAttribute('href') === `#${id}`);
+                        });
+                    }
+                });
+            }, { root: null, rootMargin: '-15% 0px -70% 0px', threshold: 0 });
+            sections.forEach(sec => observer.observe(sec));
+
+            // 4. Filter API Endpoints Table
+            const apiFilterBtns = document.querySelectorAll('#api-filter-btns button');
+            const apiRows = document.querySelectorAll('#api-endpoints-table tbody tr');
+            apiFilterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    apiFilterBtns.forEach(b => {
+                        b.classList.remove('bg-emerald-500', 'text-white', 'font-medium');
+                        b.classList.add('text-slate-300');
+                    });
+                    btn.classList.add('bg-emerald-500', 'text-white', 'font-medium');
+                    btn.classList.remove('text-slate-300');
+                    const mod = btn.getAttribute('data-module');
+                    apiRows.forEach(row => {
+                        row.style.display = (mod === 'all' || row.getAttribute('data-module') === mod) ? '' : 'none';
+                    });
+                });
+            });
+
+            // 5. Filter OWASP Top 10 Table
+            const owaspFilterBtns = document.querySelectorAll('#owasp-filter-btns button');
+            const owaspRows = document.querySelectorAll('#owasp-table tbody tr');
+            owaspFilterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    owaspFilterBtns.forEach(b => {
+                        b.classList.remove('bg-emerald-500', 'text-white', 'font-medium');
+                        b.classList.add('text-slate-300');
+                    });
+                    btn.classList.add('bg-emerald-500', 'text-white', 'font-medium');
+                    btn.classList.remove('text-slate-300');
+                    const cat = btn.getAttribute('data-cat');
+                    owaspRows.forEach(row => {
+                        row.style.display = (cat === 'all' || row.getAttribute('data-cat') === cat) ? '' : 'none';
+                    });
+                });
+            });
+        });
+    </script>
+</body>
+</html>

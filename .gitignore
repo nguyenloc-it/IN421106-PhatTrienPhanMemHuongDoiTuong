@@ -1,0 +1,24 @@
+# Build outputs
+**/bin/
+**/obj/
+**/TestResults/
+artifacts/
+
+# IDE and local tooling
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+secrets.json
+appsettings.*.local.json
+
+# Runtime logs
+*.log
+logs/
